@@ -25,16 +25,22 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = HERE.parent          # 03-validation/
+REPO = ROOT.parent          # 仓库根
 OUT = ROOT / "output"
 FIG = OUT / "figs5853"
 FIG.mkdir(parents=True, exist_ok=True)
 
-A_CSV = ROOT.parent / "01-cleaning/results/cleaned.csv"
-if not A_CSV.exists():
-    A_CSV = Path(r"C:\Users\admin\Doubao\chats\2026-12-08\new-chat\github-stage\align\A\cleaned.csv")
+A_CSV = REPO / "01-cleaning/results/cleaned.csv"        # 5853 行，定稿口径
+KM_JSON = OUT / "复算_关键指标_5853.json"               # 由 code/09_align_5853.py 生成
 TPL = ROOT / "report/templates/报告书模板.docx"
 DST = ROOT / "八组_题号10_快递费用统计系统_第5章规律探索与深度验证（负责人C·5853复核版）.docx"
+
+for _p, _hint in ((A_CSV, "仓库内缺少 01-cleaning/results/cleaned.csv，请先同步 main 或确认克隆完整"),
+                  (KM_JSON, "请先运行 code/09_align_5853.py 生成复算指标"),
+                  (TPL, "缺少课程模板 report/templates/报告书模板.docx")):
+    if not _p.exists():
+        raise SystemExit(f"[错误] 找不到 {_p}\n        {_hint}\n        本脚本只接受仓库内相对路径，不读取任何本机绝对路径。")
 
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -47,7 +53,7 @@ N = len(df)
 TOT = df["amount"].sum()
 MEAN = df["amount"].mean()
 MED = df["amount"].median()
-KM = json.loads((OUT / "复算_关键指标_5853.json").read_text(encoding="utf-8"))
+KM = json.loads(KM_JSON.read_text(encoding="utf-8"))
 
 g = df.groupby("company")["amount"].agg(["size", "mean", "median", "sum"]).sort_values("mean", ascending=False)
 g["share"] = g["size"] / N * 100
@@ -281,7 +287,9 @@ para(f"本章样本为组长 2026-12-14 定稿的 A 清洗结果 {N:,} 条（kee
      f"列出支持与反对证据，并用对照实验检验稳定性。所有表述限定在描述与相关层面，不把同时出现的差异写成因果。")
 
 h2("5.1 口径与样本：三套数字为什么不同")
-para("组内出现过三套样本量，必须在报告里一次说清，否则后面每个数字都会被质疑。差异全部来自清洗规则，不来自计算错误。")
+para("组内出现过三套样本量，必须在报告里一次说清，否则后面每个数字都会被质疑。差异全部来自清洗规则，不来自计算错误。"
+     f"本章与最终产品的唯一正式口径是表 1 第二行（A keep，{N:,} 条）；第一行 C 自清洗样本只用于解释"
+     "“342 条为什么不一样”，不参与任何结论计算；第三行 drop 口径只在说明 33 条封顶值影响时引用。")
 table(["口径", "来源", "记录数", "合计/元", "均值", "中位数", "用途"],
       [["C 原验证样本", "C 自清洗（保留未知公司、日期无效、负值置空）", "6,195", "142,990.70", "23.19", "21.30", "仅作对照"],
        ["A keep（定稿）", "A cleaned.csv，33 条封顶值保留并标记", f"{N:,}", f"{TOT:,.2f}", f"{MEAN:.2f}", f"{MED:.2f}", "本报告与最终产品"],

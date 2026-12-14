@@ -19,14 +19,18 @@ import pandas as pd
 from scipy import stats
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = HERE.parent          # 03-validation/
+REPO = ROOT.parent          # 仓库根
 OUT = ROOT / "output"
 OUT.mkdir(parents=True, exist_ok=True)
 
-C_CSV = OUT / "快递费用_清洗后.csv"          # C 自清洗 6195 行
-A_CSV = ROOT / "01-cleaning/results/cleaned.csv"  # 兜底：同级仓库
-if not A_CSV.exists():
-    A_CSV = Path(r"C:\Users\admin\Doubao\chats\2026-12-08\new-chat\github-stage\align\A\cleaned.csv")
+C_CSV = OUT / "快递费用_清洗后.csv"                     # C 自清洗，6195 行（仅作对照）
+A_CSV = REPO / "01-cleaning/results/cleaned.csv"       # A 清洗结果，5853 行（定稿口径）
+
+for _p, _hint in ((C_CSV, "C 的清洗结果不在 output/，请先运行 code/01_clean.py"),
+                  (A_CSV, "仓库内缺少 01-cleaning/results/cleaned.csv，请先同步 main 或确认克隆完整")):
+    if not _p.exists():
+        raise SystemExit(f"[错误] 找不到 {_p}\n        {_hint}\n        本脚本只接受仓库内相对路径，不读取任何本机绝对路径。")
 
 CO = {
     "顺丰速运": "顺丰", "中通快递": "中通", "圆通速递": "圆通", "京东物流": "京东",
